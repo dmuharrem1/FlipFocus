@@ -2,22 +2,23 @@ package com.flipfocus.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val SummitNight = Color(0xFF14213D)
-val GlacierBlue = Color(0xFF2B4A8B)
-val Alpenglow = Color(0xFFF2795D)
-val GoldenHour = Color(0xFFF5B841)
-val Snow = Color(0xFFF7F5F2)
-val Granite = Color(0xFF5B6475)
-val Lake = Color(0xFF2E9C8A)
-val Fog = Color(0xFFA3AAB7)
-val DawnPink = Color(0xFFF7C6B8)
-
-val NightSurface = Color(0xFF1B2B4D)
-val NightOutline = Color(0xFF3A4B70)
-val SnowSurface = Color(0xFFECE8E2)
-val SnowOutline = Color(0xFFC9CDD6)
+val SkyTop = Color(0xFF4F6F93)
+val SkyHorizon = Color(0xFFC8C3BC)
+val Moon = Color(0xFFF6E3C5)
+val RidgeFar = Color(0xFF93A6B8)
+val RidgeMid = Color(0xFF7A8FA4)
+val RidgeMain = Color(0xFF5A7189)
+val RidgeShadow = Color(0xFF4D637A)
+val RidgeNear = Color(0xFF3D5266)
+val Pine = Color(0xFF22323F)
+val Ground = Color(0xFF1B2733)
+val SnowCap = Color(0xFFF1F4F7)
+val Sand = Color(0xFFF4D9B0)
+val Mist = Color(0xFFC9D6E2)
+val Glass = Color(0x8C22323F)
+val GlassBorder = Color(0x38FFFFFF)
 
 val SubjectColors = listOf(
-    0xFF7F77DD, 0xFF2E9C8A, 0xFFF2795D, 0xFFF5B841,
-    0xFFD4537E, 0xFF378ADD, 0xFF993C1D, 0xFF639922
+    0xFFF4D9B0, 0xFF8FE3C8, 0xFFF2A07B, 0xFFB9A7F2,
+    0xFF8CC6F2, 0xFFF2C14E, 0xFFE58FA8, 0xFFA8D672
 ).map { it.toInt() }

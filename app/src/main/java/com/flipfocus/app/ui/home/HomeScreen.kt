@@ -5,41 +5,41 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.flipfocus.app.ui.components.MountainScene
 import com.flipfocus.app.ui.theme.*
-import com.flipfocus.app.util.TimeFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-private val TARGET_OPTIONS = listOf(1, 15, 25, 45, 60, 90)
+private val TR = Locale.forLanguageTag("tr-TR")
 
 @Composable
 fun HomeScreen(vm: HomeViewModel = viewModel()) {
     val ui by vm.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val dark = isSystemInDarkTheme()
     var showCustom by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -57,88 +57,88 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Box(Modifier.fillMaxWidth().height(220.dp)) {
-            MountainHeader(Modifier.fillMaxSize())
-            Text(
-                "Bugün hangi\ndağa çıkıyoruz?",
-                modifier = Modifier.statusBarsPadding().padding(20.dp),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Medium,
-                color = if (dark) Snow else SummitNight
-            )
-        }
+    val today = remember {
+        LocalDate.now()
+            .format(DateTimeFormatter.ofPattern("EEEE, d MMMM", TR))
+            .replaceFirstChar { it.titlecase(TR) }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        MountainScene(Modifier.fillMaxSize())
 
         Column(
-            Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            DailyGoalCard(ui.todayMs, ui.dailyGoalMinutes)
-
-            SectionLabel("Ders")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ui.subjects, key = { it.id }) { subject ->
-                    FilterChip(
-                        selected = subject.id == ui.selected?.id,
-                        onClick = { vm.selectSubject(subject.id) },
-                        label = { Text(subject.name) },
-                        shape = CircleShape,
-                        leadingIcon = {
-                            Box(
-                                Modifier
-                                    .size(10.dp)
-                                    .background(Color(subject.colorArgb), CircleShape)
-                            )
-                        }
-                    )
-                }
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 28.dp)) {
+                Text(today, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Bugün hangi\ndağa çıkıyoruz?",
+                    color = Color.White,
+                    fontSize = 28.sp,
+                    lineHeight = 34.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
 
-            SectionLabel("Süre")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(TARGET_OPTIONS) { min ->
-                    FilterChip(
-                        selected = min == ui.targetMinutes,
-                        onClick = { vm.setTarget(min) },
-                        label = { Text("$min dk") },
-                        shape = CircleShape
-                    )
-                }
-                item {
-                    val isCustom = ui.targetMinutes !in TARGET_OPTIONS
-                    FilterChip(
-                        selected = isCustom,
-                        onClick = { showCustom = true },
-                        label = { Text(if (isCustom) "Özel: ${ui.targetMinutes} dk" else "Özel") },
-                        shape = CircleShape
-                    )
-                }
-            }
+            Spacer(Modifier.weight(1f))
 
-            Text(
-                "${ui.targetMinutes} dakika = ${ui.targetMinutes * 10} m tırmanış",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            Button(
-                onClick = onStart,
-                enabled = ui.selected != null,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (dark) Alpenglow else SummitNight,
-                    contentColor = if (dark) SummitNight else Snow
-                ),
-                modifier = Modifier.fillMaxWidth().height(56.dp)
+            Column(
+                Modifier
+                    .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 96.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Glass)
+                    .border(0.8.dp, GlassBorder, RoundedCornerShape(26.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Tırmanışa başla", style = MaterialTheme.typography.titleMedium)
+                val goalMs = ui.dailyGoalMinutes * 60_000L
+                val progress = if (goalMs == 0L) 0f else (ui.todayMs.toFloat() / goalMs).coerceIn(0f, 1f)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Label("Bugün")
+                    Text(
+                        "${ui.todayMs / 60_000} / ${ui.dailyGoalMinutes} dk",
+                        color = Color.White,
+                        fontSize = 13.sp
+                    )
+                }
+                ThinBar(progress)
+
+                Spacer(Modifier.height(4.dp))
+                Label("Ders")
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(ui.subjects, key = { it.id }) { subject ->
+                        GlassChip(
+                            text = subject.name,
+                            selected = subject.id == ui.selected?.id,
+                            dot = Color(subject.colorArgb),
+                            onClick = { vm.selectSubject(subject.id) }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Label("Süre")
+                DurationStepper(
+                    minutes = ui.targetMinutes,
+                    onChange = { vm.setTarget(it) },
+                    onEdit = { showCustom = true }
+                )
+
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = onStart,
+                    enabled = ui.selected != null,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = Sand, contentColor = Ground),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text("Tırmanışa başla", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                }
             }
         }
     }
@@ -156,104 +156,94 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+private fun Label(text: String) {
+    Text(text, color = Mist, fontSize = 12.sp)
 }
 
 @Composable
-private fun DailyGoalCard(todayMs: Long, goalMinutes: Int) {
-    val goalMs = goalMinutes * 60_000L
-    val progress = if (goalMs == 0L) 0f else (todayMs.toFloat() / goalMs).coerceIn(0f, 1f)
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+fun ThinBar(progress: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.18f))
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    "Günlük hedef",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    "${TimeFormat.minutes(todayMs)} / ${TimeFormat.minutes(goalMs)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(6.dp),
-                color = Alpenglow,
-                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                strokeCap = StrokeCap.Round
-            )
-            if (progress >= 1f) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Bugünün zirvesine ulaştın",
-                    color = GoldenHour,
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(progress)
+                .clip(CircleShape)
+                .background(Sand)
+        )
     }
 }
 
 @Composable
-private fun MountainHeader(modifier: Modifier = Modifier) {
-    val dark = isSystemInDarkTheme()
-    val sky = if (dark) SummitNight else DawnPink
-    val far = if (dark) GlacierBlue else Alpenglow
-    val near = if (dark) NightSurface else GlacierBlue
-    val cap = if (dark) DawnPink else Snow
-
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        drawRect(sky)
-        if (dark) {
-            listOf(0.1f to 0.15f, 0.3f to 0.08f, 0.55f to 0.2f, 0.85f to 0.1f, 0.92f to 0.32f)
-                .forEach { (x, y) -> drawCircle(Snow, radius = 2f, center = Offset(w * x, h * y)) }
+fun GlassChip(text: String, selected: Boolean, onClick: () -> Unit, dot: Color? = null) {
+    val shape = CircleShape
+    Row(
+        Modifier
+            .clip(shape)
+            .background(if (selected) Color.White else Color.White.copy(alpha = 0.06f))
+            .border(0.8.dp, if (selected) Color.White else Color.White.copy(alpha = 0.45f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (dot != null) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+            Spacer(Modifier.width(6.dp))
         }
-        drawCircle(GoldenHour, radius = h * 0.16f, center = Offset(w * 0.74f, h * 0.62f))
+        Text(
+            text,
+            color = if (selected) Ground else Color.White,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
+        )
+    }
+}
 
-        val farPath = Path().apply {
-            moveTo(0f, h * 0.80f)
-            cubicTo(w * 0.12f, h * 0.68f, w * 0.22f, h * 0.72f, w * 0.33f, h * 0.60f)
-            lineTo(w * 0.44f, h * 0.30f)
-            lineTo(w * 0.52f, h * 0.48f)
-            cubicTo(w * 0.65f, h * 0.62f, w * 0.80f, h * 0.55f, w, h * 0.66f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
+@Composable
+private fun DurationStepper(minutes: Int, onChange: (Int) -> Unit, onEdit: () -> Unit) {
+    val lower = (if (minutes % 5 == 0) minutes - 5 else minutes - minutes % 5).coerceAtLeast(5)
+    val upper = (minutes - minutes % 5 + 5).coerceAtMost(240)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(0.8.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+            .padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        StepButton("−") { onChange(lower) }
+        Column(
+            Modifier
+                .weight(1f)
+                .clip(CircleShape)
+                .clickable(onClick = onEdit)
+                .padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("$minutes dk", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            Text("${minutes * 10} m · düzenle", color = Mist, fontSize = 11.sp)
         }
-        drawPath(farPath, far)
+        StepButton("+") { onChange(upper) }
+    }
+}
 
-        val capPath = Path().apply {
-            moveTo(w * 0.44f, h * 0.30f)
-            lineTo(w * 0.403f, h * 0.40f)
-            lineTo(w * 0.44f, h * 0.37f)
-            lineTo(w * 0.465f, h * 0.42f)
-            lineTo(w * 0.483f, h * 0.395f)
-            close()
-        }
-        drawPath(capPath, cap)
-
-        val nearPath = Path().apply {
-            moveTo(0f, h * 0.92f)
-            cubicTo(w * 0.20f, h * 0.80f, w * 0.42f, h * 0.88f, w * 0.62f, h * 0.78f)
-            cubicTo(w * 0.80f, h * 0.70f, w * 0.90f, h * 0.78f, w, h * 0.74f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(nearPath, near)
+@Composable
+private fun StepButton(symbol: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.12f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(symbol, color = Color.White, fontSize = 22.sp)
     }
 }
 

@@ -1,50 +1,30 @@
 package com.flipfocus.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
-private val DarkColors = darkColorScheme(
-    primary = Alpenglow,
-    onPrimary = SummitNight,
-    secondary = GlacierBlue,
-    onSecondary = Snow,
-    tertiary = GoldenHour,
-    onTertiary = SummitNight,
-    background = SummitNight,
-    onBackground = Snow,
-    surface = SummitNight,
-    onSurface = Snow,
-    surfaceVariant = NightSurface,
-    onSurfaceVariant = Fog,
-    outline = NightOutline
-)
-
-private val LightColors = lightColorScheme(
-    primary = GlacierBlue,
-    onPrimary = Snow,
-    secondary = Alpenglow,
-    onSecondary = SummitNight,
-    tertiary = GoldenHour,
-    onTertiary = SummitNight,
-    background = Snow,
-    onBackground = SummitNight,
-    surface = Snow,
-    onSurface = SummitNight,
-    surfaceVariant = SnowSurface,
-    onSurfaceVariant = Granite,
-    outline = SnowOutline
+private val MountainColors = darkColorScheme(
+    primary = Sand,
+    onPrimary = Ground,
+    secondary = Mist,
+    onSecondary = Ground,
+    secondaryContainer = Color.White,
+    onSecondaryContainer = Ground,
+    background = Ground,
+    onBackground = Color.White,
+    surface = Ground,
+    onSurface = Color.White,
+    surfaceVariant = Pine,
+    onSurfaceVariant = Mist,
+    outline = GlassBorder
 )
 
 @Composable
-fun FlipFocusTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
+fun FlipFocusTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = MountainColors,
         typography = Typography,
         content = content
     )
