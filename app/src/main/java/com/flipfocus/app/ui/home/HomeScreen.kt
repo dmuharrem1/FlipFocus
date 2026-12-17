@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flipfocus.app.ui.components.MountainScene
 import com.flipfocus.app.ui.theme.*
+import com.flipfocus.app.util.Mountains
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -227,7 +228,11 @@ private fun DurationStepper(minutes: Int, onChange: (Int) -> Unit, onEdit: () ->
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("$minutes dk", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-            Text("${minutes * 10} m · düzenle", color = Mist, fontSize = 11.sp)
+            Text(
+                "${minutes * Mountains.METERS_PER_MINUTE} m · düzenle",
+                color = Mist,
+                fontSize = 11.sp
+            )
         }
         StepButton("+") { onChange(upper) }
     }

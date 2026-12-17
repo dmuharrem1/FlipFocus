@@ -5,7 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.flipfocus.app.FlipFocusApp
 import com.flipfocus.app.data.Subject
-import com.flipfocus.app.util.Mountain
+import com.flipfocus.app.util.ClimbProgress
 import com.flipfocus.app.util.Mountains
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,14 +15,11 @@ import kotlinx.coroutines.launch
 
 data class SubjectRow(
     val subject: Subject,
-    val mountain: Mountain,
-    val climbedM: Int,
+    val climb: ClimbProgress,
+    val totalM: Int,
     val successCount: Int,
     val failCount: Int
-) {
-    val progress: Float get() = (climbedM.toFloat() / mountain.heightM).coerceIn(0f, 1f)
-    val conquered: Boolean get() = climbedM >= mountain.heightM
-}
+)
 
 data class SubjectsUiState(
     val rows: List<SubjectRow> = emptyList(),
@@ -40,14 +37,15 @@ class SubjectsViewModel(app: Application) : AndroidViewModel(app) {
         val bySubject = sessions.groupBy { it.subjectId }
         val rows = subjects.map { subject ->
             val list = bySubject[subject.id].orEmpty()
+            val totalM = Mountains.metersFor(list.filter { it.success }.sumOf { it.durationMs })
             SubjectRow(
                 subject = subject,
-                mountain = Mountains.forSubject(subject.id),
-                climbedM = (list.filter { it.success }.sumOf { it.durationMs } / 6_000).toInt(),
+                climb = Mountains.progressFor(totalM),
+                totalM = totalM,
                 successCount = list.count { it.success },
                 failCount = list.count { !it.success }
             )
-        }.sortedByDescending { it.climbedM }
+        }.sortedByDescending { it.totalM }
         SubjectsUiState(rows, goal)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubjectsUiState())
 

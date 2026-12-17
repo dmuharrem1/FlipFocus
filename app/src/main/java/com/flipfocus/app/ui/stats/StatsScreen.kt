@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flipfocus.app.ui.components.MountainScene
 import com.flipfocus.app.ui.theme.*
+import com.flipfocus.app.util.Mountains
 import com.flipfocus.app.util.TimeFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -55,7 +56,11 @@ fun StatsScreen(vm: StatsViewModel = viewModel()) {
             item {
                 Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                     Text("Tırmanışlarım", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Medium)
-                    Text("Bu hafta ${ui.weekMs / 6_000} m tırmandın", color = Mist, fontSize = 13.sp)
+                    Text(
+                        "Bu hafta ${Mountains.metersFor(ui.weekMs)} m tırmandın",
+                        color = Mist,
+                        fontSize = 13.sp
+                    )
                 }
             }
 
@@ -69,7 +74,7 @@ fun StatsScreen(vm: StatsViewModel = viewModel()) {
 
             item {
                 ChartCard("Son 7 gün") {
-                    RidgeChart(ui.daily.map { it.totalMs / 6_000f })
+                    RidgeChart(ui.daily.map { Mountains.metersFor(it.totalMs).toFloat() })
                     Spacer(Modifier.height(6.dp))
                     AxisLabels(ui.daily.map { it.label })
                 }
@@ -77,7 +82,7 @@ fun StatsScreen(vm: StatsViewModel = viewModel()) {
 
             item {
                 ChartCard("Son 8 hafta") {
-                    WeekBars(ui.weekly.map { it.totalMs / 6_000f })
+                    WeekBars(ui.weekly.map { Mountains.metersFor(it.totalMs).toFloat() })
                     Spacer(Modifier.height(6.dp))
                     AxisLabels(ui.weekly.map { it.label })
                 }
@@ -92,7 +97,13 @@ fun StatsScreen(vm: StatsViewModel = viewModel()) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(8.dp).clip(CircleShape).background(Color(share.colorArgb)))
                                     Spacer(Modifier.width(8.dp))
-                                    Text(share.name, color = Color.White, fontSize = 13.sp, modifier = Modifier.width(84.dp), maxLines = 1)
+                                    Text(
+                                        share.name,
+                                        color = Color.White,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.width(84.dp),
+                                        maxLines = 1
+                                    )
                                     Box(
                                         Modifier
                                             .weight(1f)
@@ -143,7 +154,11 @@ fun StatsScreen(vm: StatsViewModel = viewModel()) {
                                     )
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text("${item.durationMs / 6_000} m", color = Color.White, fontSize = 14.sp)
+                                    Text(
+                                        "${Mountains.metersFor(item.durationMs)} m",
+                                        color = Color.White,
+                                        fontSize = 14.sp
+                                    )
                                     Text(
                                         if (item.success) "Zirve" else "Sis",
                                         color = if (item.success) Sand else Mist,

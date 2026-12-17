@@ -22,6 +22,7 @@ import com.flipfocus.app.FlipFocusApp
 import com.flipfocus.app.MainActivity
 import com.flipfocus.app.data.StudySession
 import com.flipfocus.app.sensor.FlipDetector
+import com.flipfocus.app.util.Mountains
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -193,7 +194,7 @@ class FocusService : Service() {
         vibrate(if (success) longArrayOf(0, 200, 150, 200, 150, 400) else longArrayOf(0, 700))
 
         val resultText = if (success) {
-            "Zirvedesin! ${s.subjectName} · +${duration / 6_000} m"
+            "Zirvedesin! ${s.subjectName} · +${Mountains.metersFor(duration)} m"
         } else {
             "Sis bastırdı. ${s.subjectName} oturumu yarıda kaldı."
         }

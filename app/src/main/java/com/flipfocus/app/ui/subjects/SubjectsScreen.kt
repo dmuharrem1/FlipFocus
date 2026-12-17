@@ -26,6 +26,7 @@ import com.flipfocus.app.data.Subject
 import com.flipfocus.app.ui.components.MountainScene
 import com.flipfocus.app.ui.home.ThinBar
 import com.flipfocus.app.ui.theme.*
+import com.flipfocus.app.util.Mountains
 import java.util.Locale
 
 private val CardShape = RoundedCornerShape(22.dp)
@@ -48,17 +49,18 @@ fun SubjectsScreen(vm: SubjectsViewModel = viewModel()) {
 
         LazyColumn(
             Modifier.fillMaxSize().statusBarsPadding(),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 24.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 24.dp, bottom = 180.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text(
-                    "Dağlarım",
-                    color = Color.White,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                )
+                Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Text("Dağlarım", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        "Her ders Uludağ'dan Everest'e uzanan bir rota. Dakikada ${Mountains.METERS_PER_MINUTE} m tırmanırsın.",
+                        color = Mist,
+                        fontSize = 13.sp
+                    )
+                }
             }
 
             item {
@@ -78,7 +80,7 @@ fun SubjectsScreen(vm: SubjectsViewModel = viewModel()) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(20.dp)
+                .padding(end = 20.dp, bottom = 96.dp)
         ) {
             Icon(Icons.Filled.Add, contentDescription = "Ders ekle")
         }
@@ -127,6 +129,11 @@ private fun GoalCard(minutes: Int, onChange: (Int) -> Unit) {
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium
             )
+            Text(
+                "Günde ${meters(minutes * Mountains.METERS_PER_MINUTE)} m",
+                color = Mist,
+                fontSize = 11.sp
+            )
         }
         RoundButton("−") { onChange((minutes - 15).coerceAtLeast(15)) }
         Spacer(Modifier.width(8.dp))
@@ -150,6 +157,7 @@ private fun RoundButton(symbol: String, onClick: () -> Unit) {
 
 @Composable
 private fun SubjectCard(row: SubjectRow, onDelete: () -> Unit) {
+    val climb = row.climb
     Column(Modifier.fillMaxWidth().glass().padding(start = 18.dp, end = 6.dp, top = 14.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(Color(row.subject.colorArgb)))
@@ -157,8 +165,9 @@ private fun SubjectCard(row: SubjectRow, onDelete: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(row.subject.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Text(
-                    if (row.conquered) "${row.mountain.name} · fethedildi" else row.mountain.name,
-                    color = if (row.conquered) Sand else Mist,
+                    if (climb.allDone) "Tüm dağlar fethedildi"
+                    else "${climb.conqueredCount + 1}. dağ · ${climb.mountain.name}",
+                    color = if (climb.allDone) Sand else Mist,
                     fontSize = 12.sp
                 )
             }
@@ -167,21 +176,35 @@ private fun SubjectCard(row: SubjectRow, onDelete: () -> Unit) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.padding(end = 12.dp)) {
-            Column(Modifier.weight(1f)) {
-                ThinBar(row.progress)
-                Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(
-                        "${meters(row.climbedM)} / ${meters(row.mountain.heightM)} m",
-                        color = Color.White,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        "${row.successCount} zirve · ${row.failCount} sis",
-                        color = Mist,
-                        fontSize = 12.sp
-                    )
+        Column(Modifier.padding(end = 12.dp)) {
+            ThinBar(climb.progress)
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    "${meters(climb.climbedOnMountain)} / ${meters(climb.mountain.heightM)} m",
+                    color = Color.White,
+                    fontSize = 12.sp
+                )
+                Text(
+                    "${row.successCount} zirve · ${row.failCount} sis",
+                    color = Mist,
+                    fontSize = 12.sp
+                )
+            }
+            if (climb.conqueredCount > 0) {
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Mountains.ladder.take(climb.conqueredCount).forEach { m ->
+                        Text(
+                            m.name,
+                            color = Ground,
+                            fontSize = 10.sp,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Sand)
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
         }
@@ -220,11 +243,7 @@ private fun AddSubjectDialog(onDismiss: () -> Unit, onConfirm: (String, Int) -> 
                                 .size(26.dp)
                                 .clip(CircleShape)
                                 .background(Color(c))
-                                .border(
-                                    if (c == color) 3.dp else 0.dp,
-                                    Color.White,
-                                    CircleShape
-                                )
+                                .border(if (c == color) 3.dp else 0.dp, Color.White, CircleShape)
                                 .clickable { color = c }
                         )
                     }

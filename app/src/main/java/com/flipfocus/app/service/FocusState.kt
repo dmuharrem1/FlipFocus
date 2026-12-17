@@ -1,5 +1,7 @@
 package com.flipfocus.app.service
 
+import com.flipfocus.app.util.Mountains
+
 sealed interface FocusState {
     data object Idle : FocusState
 
@@ -21,7 +23,9 @@ sealed interface FocusState {
         val remainingMs: Long
             get() = (targetMs - elapsedMs).coerceAtLeast(0)
         val altitudeM: Int
-            get() = (elapsedMs / 6_000).toInt()
+            get() = Mountains.metersFor(elapsedMs)
+        val targetM: Int
+            get() = Mountains.metersFor(targetMs)
     }
 
     data class Finished(
@@ -29,5 +33,8 @@ sealed interface FocusState {
         val subjectName: String,
         val durationMs: Long,
         val targetMs: Long
-    ) : FocusState
+    ) : FocusState {
+        val meters: Int
+            get() = Mountains.metersFor(durationMs)
+    }
 }

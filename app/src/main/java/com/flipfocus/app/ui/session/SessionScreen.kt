@@ -147,7 +147,7 @@ private fun RunningView(state: FocusState.Running) {
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Text("${state.altitudeM} m", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Medium)
-                    Text("/ ${state.targetMs / 6_000} m", color = Mist, fontSize = 14.sp)
+                    Text("/ ${state.targetM} m", color = Mist, fontSize = 14.sp)
                 }
                 Spacer(Modifier.height(10.dp))
                 ThinBar(state.progress)
@@ -203,13 +203,13 @@ private fun FinishedView(state: FocusState.Finished) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    if (success) "+${state.durationMs / 6_000} m" else "${state.durationMs / 6_000} m",
+                    if (success) "+${state.meters} m" else "${state.meters} m",
                     color = Color.White,
                     fontSize = 34.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    if (success) "tırmandın" else "tırmandın, zirveye ulaşamadın",
+                    if (success) "tırmandın" else "tırmandın ama sayılmadı",
                     color = Mist,
                     fontSize = 13.sp
                 )
