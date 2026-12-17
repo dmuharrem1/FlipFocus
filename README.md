@@ -8,11 +8,11 @@ FlipFocus, ders çalışırken telefondan uzak durmayı oyunlaştıran bir Andro
 
 | Ana ekran | Bekleme | Tırmanış | Zirve | Sis |
 |---|---|---|---|---|
-| ![](screenshots/home.png) | ![](screenshots/waiting.png) | ![](screenshots/running.png) | ![](screenshots/summit.png) | ![](screenshots/fog.png) |
+| ![](screenshots/home.jpeg) | ![](screenshots/waiting.jpeg) | ![](screenshots/running.PNG) | ![](screenshots/summit.PNG) | ![](screenshots/fog.PNG) |
 
 | İstatistik | Dağlarım |
 |---|---|
-| ![](screenshots/stats.png) | ![](screenshots/mountains.png) |
+| ![](screenshots/stats.jpeg) | ![](screenshots/mountains.jpeg) |
 
 ## Özellikler
 
