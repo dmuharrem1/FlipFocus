@@ -25,18 +25,20 @@ FlipFocus, ders çalışırken telefondan uzak durmayı oyunlaştıran bir Andro
 
 - **Ters çevirince başlayan sayaç:** İvmeölçer ve yakınlık sensörü ile telefonun masaya ters konduğu algılanır, sayaç kendiliğinden başlar.
 - **Kaldırınca başarısız:** Telefon kaldırılırsa 3 saniyelik tolerans süresi (sis uyarısı) başlar. Geri konmazsa oturum "Sis bastırdı" olarak kaydedilir.
-- **Ekran kapalıyken çalışma:** Sayaç foreground service ile arka planda çalışır. Ekran kapanabilir, kalan süre bildirimde görünür.
+- **Ekran kapalıyken çalışma:** Sayaç foreground service ile arka planda çalışır, ekran kapansa da süre işlemeye devam eder.
+- **Canlı kilit ekranı bildirimi:** Kilit ekranında ve bildirim panelinde özel tasarımlı bir bildirim görünür. Bildirimde saniye saniye akan geri sayım, rakım ve dağ üzerinde zirveye ilerleyen tırmanışçı yer alır. Durum çubuğunda uygulamanın dağ ikonu çıkar.
 - **Dağ tırmanışı sistemi:** Her dakika 5 metre tırmanış demektir. Her ders Uludağ'dan Everest'e uzanan 7 dağlık bir rotada ilerler.
 - **Günlük ve haftalık grafikler:** Son 7 gün sıradağ grafiğiyle, son 8 hafta sütun grafiğiyle gösterilir.
 - **Ders bazında istatistik:** Her dersin toplam süresi, zirve ve sis sayısı, fethedilen dağları tutulur.
 - **Günlük hedef ve seri:** Günlük çalışma hedefi belirlenebilir, art arda çalışılan gün sayısı gösterilir.
+- **İlk açılış tanıtımı:** Uygulama ilk kez açıldığında 3 sayfalık kısa bir tanıtım gösterilir. Bu tanıtım yalnızca bir kez çıkar.
 
 ## Nasıl çalışır?
 
 ### Ters algılama
 Telefon ekran yukarı dururken ivmeölçerin z ekseni yaklaşık **+9.8**, ekran aşağı dururken **−9.8** m/s² okur. `FaceDownClassifier`:
 - Değerleri **low-pass filtre** ile yumuşatır, masaya hafif vuruşlar sonucu bozmaz.
-- **Histerezis** kullanır: Ters sayılmak için z/|g| < −0.90, ters olmaktan çıkmak için > −0.75 olmalı. Böylece sınırdaki değerler durumu sürekli değiştirmez.
+- **Histerezis** kullanır: Ters sayılmak için z/|g| < −0.80, ters olmaktan çıkmak için > −0.55 olmalı. Böylece sınırdaki değerler durumu sürekli değiştirmez. Telefon yaklaşık 35°'ye kadar eğik dursa da ters kabul edilir, bu yüzden kalın kılıflı ya da kamerası çıkıntılı telefonlarda da çalışır.
 
 Yakınlık sensörü de ekranın önünün kapalı olmasını şart koşar. Böylece telefon ters halde masadan kaldırılsa bile algılanır.
 
@@ -68,10 +70,11 @@ Süreye sadece **başarılı** oturumlar sayılır.
 
 - **Kotlin** ve **Jetpack Compose** (Material 3)
 - **Room** (yerel veritabanı) ve **KSP**
-- **DataStore** (ayarlar)
+- **DataStore** (ayarlar ve tanıtım bilgisi)
 - **Navigation Compose**
 - **ViewModel** ve **StateFlow**
 - **Foreground Service**, WakeLock, bildirimler
+- **RemoteViews** ile özel bildirim tasarımı
 - **SensorManager** (ivmeölçer, yakınlık sensörü)
 - **Canvas** ile çizilen dağ sahnesi ve grafikler (harici grafik kütüphanesi yok)
 - **JUnit** birim testleri
@@ -80,14 +83,15 @@ Süreye sadece **başarılı** oturumlar sayılır.
 
 ```
 app/src/main/java/com/flipfocus/app/
-├── data/          Room tabloları, DAO'lar, veritabanı, repository'ler
+├── data/          Room tabloları, DAO'lar, veritabanı, repository'ler, OnboardingStore
 ├── sensor/        FaceDownClassifier, FlipDetector
-├── service/       FocusService (arka plan sayacı), FocusState
+├── service/       FocusService (arka plan sayacı), FocusState, ClimbArt (bildirimdeki dağ çizimi)
 ├── stats/         StatsCalculator (günlük, haftalık, seri hesapları)
 ├── util/          Mountains (dağ rotası, metre hesabı), TimeFormat
 └── ui/
     ├── components/  MountainScene (dağ sahnesi)
     ├── home/        Ana ekran
+    ├── onboarding/  İlk açılış tanıtımı
     ├── session/     Bekleme, tırmanış, zirve ve sis ekranları
     ├── stats/       İstatistik ekranı
     ├── subjects/    Dağlarım ekranı
@@ -96,8 +100,8 @@ app/src/main/java/com/flipfocus/app/
 
 ## Testler
 
-`app/src/test` klasöründe 14 birim testi bulunur:
-- `FaceDownClassifierTest`: ters algılama ve histerezis
+`app/src/test` klasöründe 15 birim testi bulunur:
+- `FaceDownClassifierTest`: ters algılama, eğik duruş ve histerezis
 - `StatsCalculatorTest`: günlük ve haftalık toplamlar, seri
 - `MountainsTest`: metre hesabı ve dağlar arası geçiş
 

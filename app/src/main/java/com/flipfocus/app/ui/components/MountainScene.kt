@@ -3,13 +3,12 @@ package com.flipfocus.app.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
 import com.flipfocus.app.ui.theme.*
 import kotlin.math.sin
 
@@ -53,33 +52,39 @@ fun MountainScene(modifier: Modifier = Modifier, dim: Float = 0f) {
         val sx = size.width / SCENE_W
         val sy = size.height / SCENE_H
 
-        val bands = 16
-        val bandH = 272f / bands
-        for (i in 0 until bands) {
-            drawRect(
-                color = lerp(SkyTop, SkyHorizon, i / (bands - 1f)),
-                topLeft = Offset(0f, i * bandH * sy),
-                size = Size(size.width, (bandH + 1f) * sy)
-            )
-        }
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(SkyTop, SkyHorizon),
+                startY = 0f,
+                endY = 280f * sy
+            ),
+            size = Size(size.width, 280f * sy)
+        )
 
         val moonCenter = Offset(82f * sx, 214f * sy)
-        drawCircle(Moon.copy(alpha = 0.06f), radius = 70f * sx, center = moonCenter)
-        drawCircle(Moon.copy(alpha = 0.10f), radius = 46f * sx, center = moonCenter)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Moon.copy(alpha = 0.22f), Color.Transparent),
+                center = moonCenter,
+                radius = 80f * sx
+            ),
+            radius = 80f * sx,
+            center = moonCenter
+        )
         drawCircle(Moon.copy(alpha = 0.95f), radius = 26f * sx, center = moonCenter)
 
         drawPoly(FAR, RidgeFar, sx, sy)
         drawPoly(MID, RidgeMid, sx, sy)
         drawPoly(listOf(96f to 226f, 90f to 235f, 96f to 232f, 100f to 237f, 103f to 231f), SnowCap, sx, sy)
         drawPoly(listOf(220f to 206f, 212f to 216f, 219f to 213f, 224f to 219f, 228f to 213f), SnowCap, sx, sy)
-        drawMist(248f, 24f, 0.20f, sx, sy)
+        drawMist(248f, 24f, 0.18f, sy)
 
         drawPoly(MAIN, RidgeMain, sx, sy)
         drawPoly(MAIN_SHADOW, RidgeShadow, sx, sy)
         drawPoly(listOf(126f to 262f, 142f to 270f, 150f to 300f, 132f to 292f), RidgeShadow, sx, sy)
         drawPoly(MAIN_SNOW, SnowCap, sx, sy)
         drawPoly(listOf(164f to 214f, 158f to 226f, 164f to 223f, 168f to 229f, 172f to 222f), SnowCap, sx, sy)
-        drawMist(318f, 20f, 0.16f, sx, sy)
+        drawMist(318f, 20f, 0.14f, sy)
 
         val near = Path().apply {
             moveTo(0f, 400f * sy)
@@ -124,11 +129,14 @@ private fun DrawScope.drawPoly(points: List<Pair<Float, Float>>, color: Color, s
     drawPath(path, color)
 }
 
-private fun DrawScope.drawMist(y: Float, height: Float, alpha: Float, sx: Float, sy: Float) {
-    drawRoundRect(
-        color = Color.White.copy(alpha = alpha),
-        topLeft = Offset(-20f * sx, y * sy),
-        size = Size(340f * sx, height * sy),
-        cornerRadius = CornerRadius(height / 2f * sx)
+private fun DrawScope.drawMist(y: Float, height: Float, alpha: Float, sy: Float) {
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color.Transparent, Color.White.copy(alpha = alpha), Color.Transparent),
+            startY = y * sy,
+            endY = (y + height) * sy
+        ),
+        topLeft = Offset(0f, y * sy),
+        size = Size(size.width, height * sy)
     )
 }

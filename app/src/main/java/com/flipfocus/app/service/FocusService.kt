@@ -8,6 +8,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -15,11 +19,13 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.flipfocus.app.FlipFocusApp
 import com.flipfocus.app.MainActivity
+import com.flipfocus.app.R
 import com.flipfocus.app.data.StudySession
 import com.flipfocus.app.sensor.FlipDetector
 import com.flipfocus.app.util.Mountains
@@ -33,7 +39,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.Locale
+
+private var soundPlayer: MediaPlayer? = null
 
 class FocusService : Service() {
 
@@ -44,12 +51,13 @@ class FocusService : Service() {
         private const val EXTRA_SUBJECT_NAME = "subject_name"
         private const val EXTRA_SUBJECT_COLOR = "subject_color"
         private const val EXTRA_TARGET_MS = "target_ms"
-        private const val CHANNEL_ID = "focus_session"
+        private const val CHANNEL_ID = "focus_live"
         private const val ONGOING_ID = 1
         private const val RESULT_ID = 2
         private const val ARM_DELAY_MS = 1_500L
         private const val LIFT_GRACE_MS = 3_000L
         private const val TICK_MS = 200L
+        private const val NIGHT = 0xFF1B2733.toInt()
 
         private val _state = MutableStateFlow<FocusState>(FocusState.Idle)
         val state: StateFlow<FocusState> = _state.asStateFlow()
@@ -107,7 +115,7 @@ class FocusService : Service() {
         val targetMs = intent.getLongExtra(EXTRA_TARGET_MS, 25 * 60_000L)
 
         _state.value = FocusState.Waiting(subjectName, targetMs)
-        startInForeground(buildNotification(subjectName, "Telefonu ters çevirip masaya koy"))
+        startInForeground(waitingNotification(subjectName, targetMs))
         acquireWakeLock()
         detector.start()
         loopJob?.cancel()
@@ -117,7 +125,8 @@ class FocusService : Service() {
     private suspend fun runLoop(subjectId: Long, subjectName: String, subjectColor: Int, targetMs: Long) {
         var downSince: Long? = null
         var liftedSince: Long? = null
-        var lastShownSecond = -1L
+        var lastAltitude = -1
+        var lastWarning = false
 
         while (true) {
             val now = SystemClock.elapsedRealtime()
@@ -130,9 +139,11 @@ class FocusService : Service() {
                         if (now - since >= ARM_DELAY_MS) {
                             startedAt = now
                             startedAtWall = System.currentTimeMillis()
-                            _state.value = FocusState.Running(
+                            val running = FocusState.Running(
                                 subjectId, subjectName, subjectColor, 0, targetMs, false
                             )
+                            _state.value = running
+                            showOngoing(runningNotification(running))
                             vibrate(longArrayOf(0, 120))
                         }
                     } else {
@@ -157,15 +168,10 @@ class FocusService : Service() {
                         else -> {
                             val updated = s.copy(elapsedMs = elapsed, liftWarning = lifted != null)
                             _state.value = updated
-                            val second = updated.remainingMs / 1000
-                            if (second != lastShownSecond) {
-                                lastShownSecond = second
-                                val text = if (updated.liftWarning) {
-                                    "Sis yaklaşıyor! Telefonu geri koy"
-                                } else {
-                                    "${formatClock(updated.remainingMs)} kaldı · ${updated.altitudeM} m"
-                                }
-                                showOngoing(buildNotification(subjectName, text))
+                            if (updated.altitudeM != lastAltitude || updated.liftWarning != lastWarning) {
+                                lastAltitude = updated.altitudeM
+                                lastWarning = updated.liftWarning
+                                showOngoing(runningNotification(updated))
                             }
                         }
                     }
@@ -192,16 +198,11 @@ class FocusService : Service() {
 
         _state.value = FocusState.Finished(success, s.subjectName, duration, s.targetMs)
         vibrate(if (success) longArrayOf(0, 200, 150, 200, 150, 400) else longArrayOf(0, 700))
-
-        val resultText = if (success) {
-            "Zirvedesin! ${s.subjectName} · +${Mountains.metersFor(duration)} m"
-        } else {
-            "Sis bastırdı. ${s.subjectName} oturumu yarıda kaldı."
-        }
-        getSystemService(NotificationManager::class.java)
-            .notify(RESULT_ID, buildNotification("FlipFocus", resultText, ongoing = false))
+        playSound(success)
 
         stopSession()
+        getSystemService(NotificationManager::class.java)
+            .notify(RESULT_ID, resultNotification(s.subjectName, success, duration))
     }
 
     private fun cancelSession() {
@@ -243,11 +244,19 @@ class FocusService : Service() {
     }
 
     private fun createChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, "Odak oturumu", NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Canlı tırmanış",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Oturum sırasında kalan süreyi ve rakımı gösterir"
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setShowBadge(false)
+        }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    private fun buildNotification(title: String, text: String, ongoing: Boolean = true): Notification {
+    private fun baseBuilder(): NotificationCompat.Builder {
         val openApp = PendingIntent.getActivity(
             this,
             0,
@@ -255,16 +264,62 @@ class FocusService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(title)
-            .setContentText(text)
+            .setSmallIcon(R.drawable.ic_stat_mountain)
+            .setColor(NIGHT)
+            .setColorized(true)
             .setContentIntent(openApp)
-            .setOngoing(ongoing)
-            .setAutoCancel(!ongoing)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+    }
+
+    private fun waitingNotification(subjectName: String, targetMs: Long): Notification =
+        baseBuilder()
+            .setContentTitle(subjectName)
+            .setContentText("Telefonu ters çevirip masaya koy · ${targetMs / 60_000} dk")
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setOngoing(true)
+            .setProgress(0, 0, true)
+            .build()
+
+    private fun runningNotification(s: FocusState.Running): Notification {
+        val art = ClimbArt.render(s.progress)
+        return baseBuilder()
+            .setContentTitle(s.subjectName)
+            .setContentText("Rakım ${s.altitudeM} / ${s.targetM} m")
+            .setSubText(if (s.liftWarning) "Sis yaklaşıyor!" else "Tırmanış sürüyor")
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(climbViews(R.layout.notification_climb_small, s, null))
+            .setCustomBigContentView(climbViews(R.layout.notification_climb_big, s, art))
             .build()
     }
+
+    private fun climbViews(layout: Int, s: FocusState.Running, art: Bitmap?): RemoteViews =
+        RemoteViews(packageName, layout).apply {
+            setTextViewText(R.id.climb_subject, s.subjectName)
+            if (s.subjectColor != 0) setTextColor(R.id.climb_dot, s.subjectColor)
+            setTextViewText(
+                R.id.climb_info,
+                if (s.liftWarning) "Sis yaklaşıyor! Geri koy"
+                else "kaldı · Rakım ${s.altitudeM} / ${s.targetM} m"
+            )
+            setChronometer(R.id.climb_timer, SystemClock.elapsedRealtime() + s.remainingMs, null, true)
+            setChronometerCountDown(R.id.climb_timer, true)
+            if (art != null) setImageViewBitmap(R.id.climb_art, art)
+        }
+
+    private fun resultNotification(subjectName: String, success: Boolean, durationMs: Long): Notification =
+        baseBuilder()
+            .setContentTitle(if (success) "Zirvedesin!" else "Sis bastırdı")
+            .setContentText(
+                if (success) "$subjectName · +${Mountains.metersFor(durationMs)} m tırmandın"
+                else "$subjectName oturumu yarıda kaldı"
+            )
+            .setAutoCancel(true)
+            .build()
 
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
@@ -290,8 +345,30 @@ class FocusService : Service() {
         }
     }
 
-    private fun formatClock(ms: Long): String {
-        val total = ms / 1000
-        return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
+    private fun playSound(success: Boolean) {
+        val audioManager = getSystemService(AudioManager::class.java) ?: return
+        if (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+
+        soundPlayer?.release()
+        soundPlayer = null
+
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val sound = if (success) R.raw.summit else R.raw.fog
+        val player = MediaPlayer.create(
+            applicationContext,
+            sound,
+            attributes,
+            audioManager.generateAudioSessionId()
+        ) ?: return
+
+        player.setOnCompletionListener {
+            it.release()
+            if (soundPlayer === it) soundPlayer = null
+        }
+        soundPlayer = player
+        player.start()
     }
 }

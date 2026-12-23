@@ -1,7 +1,8 @@
 package com.flipfocus.app
 
 import com.flipfocus.app.sensor.FaceDownClassifier
-import org.junit.Assert
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FaceDownClassifierTest {
@@ -14,34 +15,39 @@ class FaceDownClassifierTest {
 
     @Test
     fun ekranYukariyken_tersDegil() {
-        Assert.assertFalse(FaceDownClassifier().feed(0f, 0f, 9.81f))
+        assertFalse(FaceDownClassifier().feed(0f, 0f, 9.81f))
     }
 
     @Test
     fun ekranAsagiyken_ters() {
-        Assert.assertTrue(FaceDownClassifier().feed(0f, 0f, -9.81f))
+        assertTrue(FaceDownClassifier().feed(0f, 0f, -9.81f))
     }
 
     @Test
     fun dikTutulurken_tersDegil() {
-        Assert.assertFalse(FaceDownClassifier().feed(0f, 9.81f, 0f))
+        assertFalse(FaceDownClassifier().feed(0f, 9.81f, 0f))
     }
 
     @Test
     fun tersSonraCevrilince_tersDegil() {
         val c = FaceDownClassifier()
-        Assert.assertTrue(c.feed(0f, 0f, -9.81f))
-        Assert.assertFalse(c.feed(0f, 0f, 9.81f))
+        assertTrue(c.feed(0f, 0f, -9.81f))
+        assertFalse(c.feed(0f, 0f, 9.81f))
     }
 
     @Test
-    fun histerezis_hafifEgimdeDurumKorunur() {
-        val x = 5.6f
-        val z = -8.05f
-        Assert.assertFalse(FaceDownClassifier().feed(x, 0f, z))
+    fun otuzDereceEgik_tersSayilir() {
+        assertTrue(FaceDownClassifier().feed(4.9f, 0f, -8.5f))
+    }
+
+    @Test
+    fun histerezis_ortaEgimdeDurumKorunur() {
+        val x = 7.0f
+        val z = -6.87f
+        assertFalse(FaceDownClassifier().feed(x, 0f, z))
 
         val alreadyDown = FaceDownClassifier()
         alreadyDown.feed(0f, 0f, -9.81f)
-        Assert.assertTrue(alreadyDown.feed(x, 0f, z))
+        assertTrue(alreadyDown.feed(x, 0f, z))
     }
 }

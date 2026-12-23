@@ -4,8 +4,8 @@ import kotlin.math.sqrt
 
 class FaceDownClassifier(
     private val alpha: Float = 0.25f,
-    private val enterThreshold: Float = -0.90f,
-    private val exitThreshold: Float = -0.75f
+    private val enterThreshold: Float = -0.80f,
+    private val exitThreshold: Float = -0.55f
 ) {
     private var gx = 0f
     private var gy = 0f
